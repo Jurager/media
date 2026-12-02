@@ -213,17 +213,24 @@ class FileAdder
             $media->save();
         });
 
+        $path = $this->pathGenerator->getPath($media).$safeFileName;
         $handle = fopen($result->path, 'rb');
+        $stored = false;
 
         try {
-            Storage::disk($disk)->put(
-                $this->pathGenerator->getPath($media).$safeFileName,
-                $handle,
-            );
+            $stored = Storage::disk($disk)->put($path, $handle);
         } finally {
             if (is_resource($handle)) {
                 fclose($handle);
             }
+
+            if (! $stored) {
+                $media->delete();
+            }
+        }
+
+        if (! $stored) {
+            throw new RuntimeException("Unable to write [{$path}] to disk [{$disk}].");
         }
 
         $this->dispatchConversions($media, $collectionDef);

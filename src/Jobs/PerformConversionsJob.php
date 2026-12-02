@@ -170,7 +170,10 @@ class PerformConversionsJob implements ShouldBeUnique, ShouldQueue
                     $resultSize = strlen($content);
 
                     $convDisk = $record?->disk ?? $this->media->conversionsDisk();
-                    Storage::disk($convDisk)->put($conversionPath, $content);
+
+                    if (! Storage::disk($convDisk)->put($conversionPath, $content)) {
+                        throw new RuntimeException("Unable to write [{$conversionPath}] to disk [{$convDisk}].");
+                    }
 
                     $properties = array_filter([
                         'width' => $result->width,
